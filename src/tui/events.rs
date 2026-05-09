@@ -25,10 +25,8 @@ pub fn handle_key_events(key: KeyEvent, app: &mut App) {
                     app.input_purpose = Some(InputPurpose::DuplicateProfile(name));
                 }
             }
-            KeyCode::Char('x') | KeyCode::Delete => {
-                if app.selected_profile_name().is_some() {
-                    app.mode = AppMode::ConfirmDelete;
-                }
+            KeyCode::Char('x') | KeyCode::Delete if app.selected_profile_name().is_some() => {
+                app.mode = AppMode::ConfirmDelete;
             }
             KeyCode::Char(' ') => {
                 if let Some(name) = app.selected_profile_name().cloned() {
@@ -41,13 +39,11 @@ pub fn handle_key_events(key: KeyEvent, app: &mut App) {
                     app.save();
                 }
             }
-            KeyCode::Right | KeyCode::Enter | KeyCode::Char('e') => {
-                if !app.profiles.is_empty() {
-                    app.mode = AppMode::EditProfile;
-                    app.edit_list = EditList::Exclude;
-                    let len = app.current_edit_list_len();
-                    app.edit_state.select(if len > 0 { Some(0) } else { None });
-                }
+            KeyCode::Right | KeyCode::Enter | KeyCode::Char('e') if !app.profiles.is_empty() => {
+                app.mode = AppMode::EditProfile;
+                app.edit_list = EditList::Exclude;
+                let len = app.current_edit_list_len();
+                app.edit_state.select(if len > 0 { Some(0) } else { None });
             }
             _ => {}
         },
@@ -60,32 +56,30 @@ pub fn handle_key_events(key: KeyEvent, app: &mut App) {
             KeyCode::Char('s') => {
                 app.mode = AppMode::Input;
                 app.input_purpose = Some(InputPurpose::EditMaxSize);
-                if let Some(p) = app.selected_profile_name().cloned() {
-                    if let Some(prof) = app
+                if let Some(p) = app.selected_profile_name().cloned()
+                    && let Some(prof) = app
                         .config
                         .projects
                         .get(&app.path)
                         .and_then(|pc| pc.profiles.get(&p))
-                    {
-                        app.input = prof
-                            .max_file_size
-                            .map(|s| s.to_string())
-                            .unwrap_or_default();
-                    }
+                {
+                    app.input = prof
+                        .max_file_size
+                        .map(|s| s.to_string())
+                        .unwrap_or_default();
                 }
             }
             KeyCode::Char('d') => {
                 app.mode = AppMode::Input;
                 app.input_purpose = Some(InputPurpose::EditDepth);
-                if let Some(p) = app.selected_profile_name().cloned() {
-                    if let Some(prof) = app
+                if let Some(p) = app.selected_profile_name().cloned()
+                    && let Some(prof) = app
                         .config
                         .projects
                         .get(&app.path)
                         .and_then(|pc| pc.profiles.get(&p))
-                    {
-                        app.input = prof.depth.map(|d| d.to_string()).unwrap_or_default();
-                    }
+                {
+                    app.input = prof.depth.map(|d| d.to_string()).unwrap_or_default();
                 }
             }
             KeyCode::Char('a') => {
@@ -97,33 +91,31 @@ pub fn handle_key_events(key: KeyEvent, app: &mut App) {
                 };
             }
             KeyCode::Enter | KeyCode::Char('e') => {
-                if let Some(prof_name) = app.selected_profile_name().cloned() {
-                    if let Some(idx) = app.edit_state.selected() {
-                        if let Some(p) = app
-                            .config
-                            .projects
-                            .get(&app.path)
-                            .and_then(|pc| pc.profiles.get(&prof_name))
-                        {
-                            let (val, purpose) = match app.edit_list {
-                                EditList::Exclude => {
-                                    (p.exclude.get(idx).cloned(), InputPurpose::EditExclude(idx))
-                                }
-                                EditList::IncludeOnly => (
-                                    p.include_only.get(idx).cloned(),
-                                    InputPurpose::EditIncludeOnly(idx),
-                                ),
-                                EditList::IncludeHidden => (
-                                    p.include_hidden.get(idx).cloned(),
-                                    InputPurpose::EditIncludeHidden(idx),
-                                ),
-                            };
-                            if let Some(v) = val {
-                                app.mode = AppMode::Input;
-                                app.input = v;
-                                app.input_purpose = Some(purpose);
-                            }
+                if let Some(prof_name) = app.selected_profile_name().cloned()
+                    && let Some(idx) = app.edit_state.selected()
+                    && let Some(p) = app
+                        .config
+                        .projects
+                        .get(&app.path)
+                        .and_then(|pc| pc.profiles.get(&prof_name))
+                {
+                    let (val, purpose) = match app.edit_list {
+                        EditList::Exclude => {
+                            (p.exclude.get(idx).cloned(), InputPurpose::EditExclude(idx))
                         }
+                        EditList::IncludeOnly => (
+                            p.include_only.get(idx).cloned(),
+                            InputPurpose::EditIncludeOnly(idx),
+                        ),
+                        EditList::IncludeHidden => (
+                            p.include_hidden.get(idx).cloned(),
+                            InputPurpose::EditIncludeHidden(idx),
+                        ),
+                    };
+                    if let Some(v) = val {
+                        app.mode = AppMode::Input;
+                        app.input = v;
+                        app.input_purpose = Some(purpose);
                     }
                 }
             }

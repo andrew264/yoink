@@ -242,19 +242,19 @@ impl App {
         let mut list_is_empty = false;
         let mut new_len = 0;
 
-        if let Some(proj) = self.config.projects.get_mut(&self.path) {
-            if let Some(prof) = proj.profiles.get_mut(&prof_name) {
-                let list = match self.edit_list {
-                    EditList::Exclude => &mut prof.exclude,
-                    EditList::IncludeOnly => &mut prof.include_only,
-                    EditList::IncludeHidden => &mut prof.include_hidden,
-                };
-                if idx < list.len() {
-                    list.remove(idx);
-                    mutated = true;
-                    list_is_empty = list.is_empty();
-                    new_len = list.len();
-                }
+        if let Some(proj) = self.config.projects.get_mut(&self.path)
+            && let Some(prof) = proj.profiles.get_mut(&prof_name)
+        {
+            let list = match self.edit_list {
+                EditList::Exclude => &mut prof.exclude,
+                EditList::IncludeOnly => &mut prof.include_only,
+                EditList::IncludeHidden => &mut prof.include_hidden,
+            };
+            if idx < list.len() {
+                list.remove(idx);
+                mutated = true;
+                list_is_empty = list.is_empty();
+                new_len = list.len();
             }
         }
 
@@ -300,62 +300,61 @@ impl App {
             }
             InputPurpose::RenameProfile(old_name) => {
                 let proj = self.config.projects.entry(self.path.clone()).or_default();
-                if !proj.profiles.contains_key(&val) && old_name != val {
-                    if let Some(prof) = proj.profiles.remove(&old_name) {
-                        proj.profiles.insert(val.clone(), prof);
-                        if proj.bound_profile.as_ref() == Some(&old_name) {
-                            proj.bound_profile = Some(val.clone());
-                        }
-                        self.save();
-                        self.sync_profiles();
-                        if let Some(pos) = self.profiles.iter().position(|p| p == &val) {
-                            self.profile_state.select(Some(pos));
-                        }
+                if !proj.profiles.contains_key(&val)
+                    && old_name != val
+                    && let Some(prof) = proj.profiles.remove(&old_name)
+                {
+                    proj.profiles.insert(val.clone(), prof);
+                    if proj.bound_profile.as_ref() == Some(&old_name) {
+                        proj.bound_profile = Some(val.clone());
+                    }
+                    self.save();
+                    self.sync_profiles();
+                    if let Some(pos) = self.profiles.iter().position(|p| p == &val) {
+                        self.profile_state.select(Some(pos));
                     }
                 }
                 self.mode = AppMode::ProfileList;
             }
             InputPurpose::DuplicateProfile(src_name) => {
                 let proj = self.config.projects.entry(self.path.clone()).or_default();
-                if !proj.profiles.contains_key(&val) {
-                    if let Some(prof) = proj.profiles.get(&src_name).cloned() {
-                        proj.profiles.insert(val.clone(), prof);
-                        self.save();
-                        self.sync_profiles();
-                        if let Some(pos) = self.profiles.iter().position(|p| p == &val) {
-                            self.profile_state.select(Some(pos));
-                        }
+                if !proj.profiles.contains_key(&val)
+                    && let Some(prof) = proj.profiles.get(&src_name).cloned()
+                {
+                    proj.profiles.insert(val.clone(), prof);
+                    self.save();
+                    self.sync_profiles();
+                    if let Some(pos) = self.profiles.iter().position(|p| p == &val) {
+                        self.profile_state.select(Some(pos));
                     }
                 }
                 self.mode = AppMode::ProfileList;
             }
             InputPurpose::EditMaxSize => {
-                if let Some(prof_name) = self.selected_profile_name().cloned() {
-                    if let Some(proj) = self.config.projects.get_mut(&self.path) {
-                        if let Some(prof) = proj.profiles.get_mut(&prof_name) {
-                            prof.max_file_size = if val.is_empty() {
-                                None
-                            } else {
-                                val.parse().ok()
-                            };
-                            self.save();
-                        }
-                    }
+                if let Some(prof_name) = self.selected_profile_name().cloned()
+                    && let Some(proj) = self.config.projects.get_mut(&self.path)
+                    && let Some(prof) = proj.profiles.get_mut(&prof_name)
+                {
+                    prof.max_file_size = if val.is_empty() {
+                        None
+                    } else {
+                        val.parse().ok()
+                    };
+                    self.save();
                 }
                 self.mode = AppMode::EditProfile;
             }
             InputPurpose::EditDepth => {
-                if let Some(prof_name) = self.selected_profile_name().cloned() {
-                    if let Some(proj) = self.config.projects.get_mut(&self.path) {
-                        if let Some(prof) = proj.profiles.get_mut(&prof_name) {
-                            prof.depth = if val.is_empty() {
-                                None
-                            } else {
-                                val.parse().ok()
-                            };
-                            self.save();
-                        }
-                    }
+                if let Some(prof_name) = self.selected_profile_name().cloned()
+                    && let Some(proj) = self.config.projects.get_mut(&self.path)
+                    && let Some(prof) = proj.profiles.get_mut(&prof_name)
+                {
+                    prof.depth = if val.is_empty() {
+                        None
+                    } else {
+                        val.parse().ok()
+                    };
+                    self.save();
                 }
                 self.mode = AppMode::EditProfile;
             }
@@ -363,46 +362,46 @@ impl App {
                 let mut mutated = false;
                 let mut new_idx = None;
 
-                if let Some(prof_name) = self.selected_profile_name().cloned() {
-                    if let Some(proj) = self.config.projects.get_mut(&self.path) {
-                        if let Some(prof) = proj.profiles.get_mut(&prof_name) {
-                            let list = match purpose {
-                                InputPurpose::AddExclude | InputPurpose::EditExclude(_) => {
-                                    &mut prof.exclude
-                                }
-                                InputPurpose::AddIncludeOnly | InputPurpose::EditIncludeOnly(_) => {
-                                    &mut prof.include_only
-                                }
-                                InputPurpose::AddIncludeHidden
-                                | InputPurpose::EditIncludeHidden(_) => &mut prof.include_hidden,
-                                _ => unreachable!(),
-                            };
-
-                            if let InputPurpose::EditExclude(idx)
-                            | InputPurpose::EditIncludeOnly(idx)
-                            | InputPurpose::EditIncludeHidden(idx) = purpose
-                            {
-                                if idx < list.len() && list[idx] != val {
-                                    let old = list.remove(idx);
-                                    if !list.contains(&val) {
-                                        list.push(val.clone());
-                                        mutated = true;
-                                    } else {
-                                        list.push(old); // duplicate exists, revert
-                                    }
-                                    list.sort();
-                                    new_idx = list.iter().position(|x| x == &val);
-                                }
-                            } else {
-                                // Add logic
-                                if !list.contains(&val) {
-                                    list.push(val.clone());
-                                    list.sort();
-                                    mutated = true;
-                                }
-                                new_idx = list.iter().position(|x| x == &val);
-                            }
+                if let Some(prof_name) = self.selected_profile_name().cloned()
+                    && let Some(proj) = self.config.projects.get_mut(&self.path)
+                    && let Some(prof) = proj.profiles.get_mut(&prof_name)
+                {
+                    let list = match purpose {
+                        InputPurpose::AddExclude | InputPurpose::EditExclude(_) => {
+                            &mut prof.exclude
                         }
+                        InputPurpose::AddIncludeOnly | InputPurpose::EditIncludeOnly(_) => {
+                            &mut prof.include_only
+                        }
+                        InputPurpose::AddIncludeHidden | InputPurpose::EditIncludeHidden(_) => {
+                            &mut prof.include_hidden
+                        }
+                        _ => unreachable!(),
+                    };
+
+                    if let InputPurpose::EditExclude(idx)
+                    | InputPurpose::EditIncludeOnly(idx)
+                    | InputPurpose::EditIncludeHidden(idx) = purpose
+                    {
+                        if idx < list.len() && list[idx] != val {
+                            let old = list.remove(idx);
+                            if !list.contains(&val) {
+                                list.push(val.clone());
+                                mutated = true;
+                            } else {
+                                list.push(old); // duplicate exists, revert
+                            }
+                            list.sort();
+                            new_idx = list.iter().position(|x| x == &val);
+                        }
+                    } else {
+                        // Add logic
+                        if !list.contains(&val) {
+                            list.push(val.clone());
+                            list.sort();
+                            mutated = true;
+                        }
+                        new_idx = list.iter().position(|x| x == &val);
                     }
                 }
 

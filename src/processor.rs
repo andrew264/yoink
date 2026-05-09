@@ -1,7 +1,7 @@
 use crate::cli::YoinkOptions;
-use content_inspector::{inspect, ContentType};
-use ignore::overrides::OverrideBuilder;
+use content_inspector::{ContentType, inspect};
 use ignore::WalkBuilder;
+use ignore::overrides::OverrideBuilder;
 use std::fmt::Write;
 use std::fs;
 use std::path::Path;
@@ -35,10 +35,8 @@ pub fn process_codebase(options: YoinkOptions) {
         }
     }
 
-    if has_overrides {
-        if let Ok(override_matcher) = overrides.build() {
-            builder.overrides(override_matcher);
-        }
+    if has_overrides && let Ok(override_matcher) = overrides.build() {
+        builder.overrides(override_matcher);
     }
 
     if !options.include_hidden.is_empty() {
@@ -114,10 +112,10 @@ pub fn process_codebase(options: YoinkOptions) {
 
         let path = entry.path();
         if path.is_file() {
-            if let Some(ref matcher) = inc_matcher {
-                if !matches!(matcher.matched(path, false), ignore::Match::Whitelist(_)) {
-                    continue;
-                }
+            if let Some(ref matcher) = inc_matcher
+                && !matches!(matcher.matched(path, false), ignore::Match::Whitelist(_))
+            {
+                continue;
             }
 
             let display_path = path.strip_prefix(base_path).unwrap_or(path);
@@ -131,11 +129,11 @@ pub fn process_codebase(options: YoinkOptions) {
             };
 
             // Size Check
-            if let Ok(meta) = entry.metadata() {
-                if meta.len() > options.max_file_size as u64 {
-                    skipped.push((path_str, SkipReason::TooLarge(meta.len())));
-                    continue;
-                }
+            if let Ok(meta) = entry.metadata()
+                && meta.len() > options.max_file_size as u64
+            {
+                skipped.push((path_str, SkipReason::TooLarge(meta.len())));
+                continue;
             }
 
             // Read Check
