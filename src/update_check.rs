@@ -13,7 +13,7 @@ struct UpdateCache {
     checked_at_unix: u64,
 }
 
-const CACHE_TTL: Duration = Duration::from_secs(24 * 3600);
+const CACHE_TTL: Duration = Duration::from_secs(12 * 3600);
 const FETCH_TIMEOUT: Duration = Duration::from_secs(3);
 
 /// If `YOINK_NO_UPDATE_CHECK` is set, or the binary is current, this is a no-op.
