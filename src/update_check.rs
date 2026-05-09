@@ -7,14 +7,9 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::config::get_config_path;
 
-#[derive(Debug, Deserialize)]
-struct LatestRelease {
-    tag_name: String,
-}
-
 #[derive(Debug, Serialize, Deserialize)]
 struct UpdateCache {
-    latest: String,
+    latest: Option<String>,
     checked_at_unix: u64,
 }
 
@@ -49,9 +44,13 @@ pub fn notify_if_outdated() {
         None => return,
     };
 
+    if !latest.pre.is_empty() {
+        return;
+    }
+
     if latest > current {
         eprintln!(
-            "A newer yoink release is available: v{} (this binary is v{}).\n\
+            "A newer yoink release is available: v{} (the current version is v{}).\n\
              Releases: https://github.com/{}/{}/releases/latest",
             latest,
             current,
@@ -113,39 +112,64 @@ fn read_cache(path: &Path) -> Result<(Option<String>, Duration)> {
     let parsed: UpdateCache = toml::from_str(&raw)?;
     let now = unix_now()?;
     let age_secs = now.saturating_sub(parsed.checked_at_unix);
-    Ok((Some(parsed.latest), Duration::from_secs(age_secs)))
+    Ok((parsed.latest, Duration::from_secs(age_secs)))
 }
 
 fn write_cache(path: &Path, latest: &str, checked_at: u64) -> Result<()> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+
     let cache = UpdateCache {
-        latest: latest.to_string(),
+        latest: Some(latest.to_string()),
         checked_at_unix: checked_at,
     };
+
     let raw = toml::to_string_pretty(&cache)?;
     fs::write(path, raw)?;
     Ok(())
 }
 
+/// Uses the GitHub website redirect for `/releases/latest` instead of the REST API so we are not
+/// subject to the API's tight anonymous rate limits (which often fail on shared/datacenter IPs).
 fn fetch_latest_version(owner: &str, repo: &str) -> Option<String> {
-    let url = format!(
-        "https://api.github.com/repos/{}/{}/releases/latest",
-        owner, repo
-    );
+    let url = format!("https://github.com/{}/{}/releases/latest", owner, repo);
     let ua = format!(
         "yoink/{} (release check)",
         env!("CARGO_PKG_VERSION")
     );
 
-    let release: LatestRelease = ureq::get(&url)
+    let agent = ureq::AgentBuilder::new()
+        .redirects(0)
+        .timeout_connect(FETCH_TIMEOUT)
+        .timeout_read(FETCH_TIMEOUT)
+        .build();
+
+    let resp = agent
+        .head(&url)
         .set("User-Agent", &ua)
-        .set("Accept", "application/vnd.github+json")
-        .timeout(FETCH_TIMEOUT)
         .call()
-        .ok()?
-        .into_json()
         .ok()?;
 
-    let tag = release.tag_name.trim();
+    let status = resp.status();
+    if !(300..400).contains(&status) {
+        return None;
+    }
+    let location = resp.header("Location")?;
+    version_from_release_location(location)
+}
+
+/// Parses `.../releases/tag/v1.2.3` from an absolute or relative `Location` header.
+fn version_from_release_location(location: &str) -> Option<String> {
+    const NEEDLE: &str = "/releases/tag/";
+    let idx = location.rfind(NEEDLE)?;
+    let tag = location[idx + NEEDLE.len()..]
+        .split(&['?', '#'][..])
+        .next()?
+        .trim_end_matches('/');
+    if tag.is_empty() {
+        return None;
+    }
     let version_str = tag.strip_prefix('v').unwrap_or(tag);
     Some(version_str.to_string())
 }
