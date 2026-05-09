@@ -7,11 +7,14 @@ mod config;
 mod language;
 mod processor;
 mod tui;
+mod update_check;
 
 use cli::{Cli, Command, YoinkOptions};
 
 fn main() -> Result<()> {
     let cli_args = Cli::parse();
+
+    update_check::notify_if_outdated();
 
     // Handle TUI Subcommand
     if let Some(Command::Manage { path }) = cli_args.command {
