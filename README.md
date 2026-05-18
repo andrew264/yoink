@@ -41,7 +41,7 @@ With no subcommand, `yoink` processes the given path (default: current directory
 | `-H`  | `--include-hidden` | Comma-separated hidden paths to include explicitly.              |
 |       | `--max-file-size`  | Maximum file size in bytes (default: 10485760).                  |
 |       | `--depth`          | Maximum directory traversal depth.                               |
-| `-o`  | `--out`            | Write to this file instead of the clipboard.                     |
+| `-o`  | `--out`            | Write to file instead of clipboard (omit or '-' for stdout).     |
 | `-p`  | `--profile`        | Use this profile by name, ignoring directory bindings.           |
 |       | `--save-profile`   | Save current flag set as a named profile for this project path.  |
 |       | `--bind-profile`   | Bind the resolved project path to an existing profile name.      |

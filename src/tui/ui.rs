@@ -1,10 +1,10 @@
 use super::app::{App, AppMode, EditList, InputPurpose};
 use crate::config;
 use ratatui::{
-    Frame,
     layout::{Alignment, Constraint, Direction, Layout, Rect},
     style::{Color, Modifier, Style},
     widgets::{Block, Borders, Clear, List, ListItem, Paragraph},
+    Frame,
 };
 
 pub fn ui(f: &mut Frame, app: &mut App) {

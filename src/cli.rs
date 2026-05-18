@@ -31,8 +31,8 @@ pub struct Cli {
     #[arg(long)]
     pub depth: Option<usize>,
 
-    /// Output to a file instead of the clipboard
-    #[arg(short, long)]
+    /// Output to a file instead of the clipboard (omit value or use '-' for stdout)
+    #[arg(short, long, num_args = 0..=1, default_missing_value = "")]
     pub out: Option<String>,
 
     /// Force use a specific profile, ignoring directory bindings

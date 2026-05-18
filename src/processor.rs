@@ -1,7 +1,7 @@
 use crate::cli::YoinkOptions;
-use content_inspector::{ContentType, inspect};
-use ignore::WalkBuilder;
+use content_inspector::{inspect, ContentType};
 use ignore::overrides::OverrideBuilder;
+use ignore::WalkBuilder;
 use std::fmt::Write;
 use std::fs;
 use std::path::Path;
@@ -151,7 +151,7 @@ pub fn process_codebase(options: YoinkOptions) {
                 continue;
             }
 
-            let content = String::from_utf8_lossy(&buffer);
+            let content = String::from_utf8_lossy(&buffer).replace('\0', "");
             let lang_tag = crate::language::get_language_tag(path);
 
             // Accumulate into buffer
@@ -169,7 +169,9 @@ pub fn process_codebase(options: YoinkOptions) {
 
     // Handle Output Destination
     if let Some(out_path) = options.out {
-        if let Err(e) = fs::write(&out_path, &output_buffer) {
+        if out_path.is_empty() || out_path == "-" {
+            print!("{}", output_buffer);
+        } else if let Err(e) = fs::write(&out_path, &output_buffer) {
             eprintln!("Error writing to file {}: {}", out_path, e);
         } else {
             eprintln!("Successfully saved to {}", out_path);
@@ -183,6 +185,7 @@ pub fn process_codebase(options: YoinkOptions) {
                     eprintln!("Fallback: use --out <FILE> to save to a file instead.");
                 } else {
                     eprintln!("Successfully copied to clipboard!");
+                    std::thread::sleep(std::time::Duration::from_millis(200));
                 }
             }
             Err(e) => {
