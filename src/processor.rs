@@ -18,8 +18,8 @@ pub fn process_codebase(options: YoinkOptions) {
 
     builder.max_depth(options.depth);
 
-    let mut overrides = OverrideBuilder::new(base_path);
-    let mut has_overrides = false;
+    let mut ex_builder = OverrideBuilder::new(base_path);
+    let mut has_excludes = false;
 
     // Process Exclusions
     for ex in &options.exclude {
@@ -28,57 +28,88 @@ pub fn process_codebase(options: YoinkOptions) {
         } else {
             format!("!{}", ex)
         };
-        if let Err(e) = overrides.add(&pattern) {
+        if let Err(e) = ex_builder.add(&pattern) {
             eprintln!("Warning: Invalid exclude pattern '{}': {}", ex, e);
         } else {
-            has_overrides = true;
+            has_excludes = true;
         }
     }
 
-    if has_overrides && let Ok(override_matcher) = overrides.build() {
-        builder.overrides(override_matcher);
-    }
+    let ex_matcher = if has_excludes {
+        ex_builder.build().ok()
+    } else {
+        None
+    };
 
-    if !options.include_hidden.is_empty() {
+    let include_hidden: Vec<String> = options
+        .include_hidden
+        .iter()
+        .map(|s| s.replace('\\', "/").trim_end_matches('/').to_string())
+        .collect();
+    let has_include_hidden = !include_hidden.is_empty();
+
+    if has_include_hidden {
         builder.hidden(false);
-        let include_hidden: Vec<String> = options
-            .include_hidden
-            .iter()
-            .map(|s| s.replace('\\', "/").trim_end_matches('/').to_string())
-            .collect();
-        let closure_base_path = base_path.to_path_buf();
-
-        builder.filter_entry(move |entry| {
-            let rel_path = entry
-                .path()
-                .strip_prefix(&closure_base_path)
-                .unwrap_or(entry.path());
-
-            let rel_str = rel_path.to_string_lossy().replace('\\', "/");
-            let rel_str = rel_str.trim_matches('/');
-
-            if rel_str.is_empty() {
-                return true;
-            } // Allow root
-
-            let is_hidden = rel_path.components().any(|comp| {
-                let name = comp.as_os_str().to_string_lossy();
-                name.starts_with('.') && name != "." && name != ".."
-            });
-
-            if !is_hidden {
-                return true;
-            } // Allow standard visible files
-
-            include_hidden.iter().any(|h| {
-                rel_str == *h
-                    || rel_str.starts_with(&format!("{}/", h))
-                    || h.starts_with(&format!("{}/", rel_str))
-            })
-        });
     } else {
         builder.hidden(true);
     }
+
+    let closure_base_path = base_path.to_path_buf();
+
+    builder.filter_entry(move |entry| {
+        let rel_path = entry
+            .path()
+            .strip_prefix(&closure_base_path)
+            .unwrap_or(entry.path());
+
+        let rel_str = rel_path.to_string_lossy().replace('\\', "/");
+        let rel_str = rel_str.trim_matches('/');
+
+        if rel_str.is_empty() {
+            return true;
+        } // Allow root
+
+        let is_hidden = rel_path.components().any(|comp| {
+            let name = comp.as_os_str().to_string_lossy();
+            name.starts_with('.') && name != "." && name != ".."
+        });
+
+        let is_overridden = has_include_hidden && include_hidden.iter().any(|h| {
+            rel_str == *h
+                || rel_str.starts_with(&format!("{}/", h))
+                || h.starts_with(&format!("{}/", rel_str))
+        });
+
+        if is_hidden && !is_overridden {
+            return false;
+        }
+
+        if !is_overridden {
+            if let Some(ref matcher) = ex_matcher {
+                let mut is_excluded = false;
+                for ancestor in rel_path.ancestors() {
+                    if ancestor.as_os_str().is_empty() || ancestor == Path::new(".") {
+                        continue;
+                    }
+                    let full_ancestor = closure_base_path.join(ancestor);
+                    let is_dir = if ancestor == rel_path {
+                        entry.file_type().map(|ft| ft.is_dir()).unwrap_or(false)
+                    } else {
+                        true
+                    };
+                    if matches!(matcher.matched(&full_ancestor, is_dir), ignore::Match::Ignore(_)) {
+                        is_excluded = true;
+                        break;
+                    }
+                }
+                if is_excluded {
+                    return false;
+                }
+            }
+        }
+
+        true
+    });
 
     let mut has_includes = false;
     let mut inc_builder = OverrideBuilder::new(base_path);
