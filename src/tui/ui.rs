@@ -17,8 +17,8 @@ pub fn ui(frame: &mut Frame, app: &mut App) {
         Constraint::Fill(1),
         Constraint::Length(3),
     ])
-        .spacing(Spacing::Overlap(1))
-        .areas(size);
+    .spacing(Spacing::Overlap(1))
+    .areas(size);
 
     let [profiles_area, edit_area] =
         Layout::horizontal([Constraint::Length(30), Constraint::Fill(1)])
@@ -216,9 +216,9 @@ fn render_edit_list(
                 .map(|item| ListItem::new(item.as_str()))
                 .collect::<Vec<_>>(),
         )
-            .block(block)
-            .highlight_style(highlight_style(is_active))
-            .highlight_symbol("> ")
+        .block(block)
+        .highlight_style(highlight_style(is_active))
+        .highlight_symbol("> ")
     };
 
     if let Some(state) = state {
@@ -315,4 +315,3 @@ fn render_delete_confirmation(frame: &mut Frame, size: Rect, app: &App) {
     frame.render_widget(Clear, area);
     frame.render_widget(confirmation, area);
 }
-
