@@ -34,10 +34,16 @@ pub struct Profile {
 }
 
 pub fn get_config_path() -> Result<PathBuf> {
-    let proj_dirs =
-        ProjectDirs::from("", "", "yoink").context("Could not determine config directory")?;
-    let config_dir = proj_dirs.config_dir();
-    fs::create_dir_all(config_dir).context("Failed to create config directory")?;
+    let config_dir =
+        if let Some(path) = std::env::var_os("YOINK_CONFIG_DIR").filter(|path| !path.is_empty()) {
+            PathBuf::from(path)
+        } else {
+            ProjectDirs::from("", "", "yoink")
+                .context("Could not determine config directory")?
+                .config_dir()
+                .to_path_buf()
+        };
+    fs::create_dir_all(&config_dir).context("Failed to create config directory")?;
     Ok(config_dir.join("config.toml"))
 }
 

@@ -85,30 +85,28 @@ pub fn process_codebase(options: YoinkOptions) {
             return false;
         }
 
-        if !is_overridden {
-            if let Some(ref matcher) = ex_matcher {
-                let mut is_excluded = false;
-                for ancestor in rel_path.ancestors() {
-                    if ancestor.as_os_str().is_empty() || ancestor == Path::new(".") {
-                        continue;
-                    }
-                    let full_ancestor = closure_base_path.join(ancestor);
-                    let is_dir = if ancestor == rel_path {
-                        entry.file_type().map(|ft| ft.is_dir()).unwrap_or(false)
-                    } else {
-                        true
-                    };
-                    if matches!(
-                        matcher.matched(&full_ancestor, is_dir),
-                        ignore::Match::Ignore(_)
-                    ) {
-                        is_excluded = true;
-                        break;
-                    }
+        if !is_overridden && let Some(ref matcher) = ex_matcher {
+            let mut is_excluded = false;
+            for ancestor in rel_path.ancestors() {
+                if ancestor.as_os_str().is_empty() || ancestor == Path::new(".") {
+                    continue;
                 }
-                if is_excluded {
-                    return false;
+                let full_ancestor = closure_base_path.join(ancestor);
+                let is_dir = if ancestor == rel_path {
+                    entry.file_type().map(|ft| ft.is_dir()).unwrap_or(false)
+                } else {
+                    true
+                };
+                if matches!(
+                    matcher.matched(&full_ancestor, is_dir),
+                    ignore::Match::Ignore(_)
+                ) {
+                    is_excluded = true;
+                    break;
                 }
+            }
+            if is_excluded {
+                return false;
             }
         }
 

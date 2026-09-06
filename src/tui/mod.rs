@@ -1,14 +1,7 @@
 use anyhow::Result;
-use crossterm::{
-    event::{self, Event, KeyEventKind},
-    execute,
-    terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
-};
-use ratatui::{
-    Terminal,
-    backend::{Backend, CrosstermBackend},
-};
-use std::{io, time::Duration};
+use crossterm::event::{self, Event, KeyEventKind};
+use ratatui::DefaultTerminal;
+use std::time::Duration;
 
 pub mod app;
 pub mod events;
@@ -19,25 +12,25 @@ use events::handle_key_events;
 use ui::ui;
 
 pub fn run(path: String) -> Result<()> {
-    enable_raw_mode()?;
-    let mut stdout = io::stdout();
-    execute!(stdout, EnterAlternateScreen)?;
-    let backend = CrosstermBackend::new(stdout);
-    let mut terminal = Terminal::new(backend)?;
-
+    install_panic_hook();
     let mut app = App::new(path)?;
-    let res = run_app(&mut terminal, &mut app);
-
-    disable_raw_mode()?;
-    execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
-    terminal.show_cursor()?;
-
-    res
+    ratatui::run(|terminal| run_app(terminal, &mut app))
 }
 
-fn run_app<B: Backend>(terminal: &mut Terminal<B>, app: &mut App) -> Result<()> {
+fn install_panic_hook() {
+    static INIT: std::sync::Once = std::sync::Once::new();
+    INIT.call_once(|| {
+        let default_hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |panic_info| {
+            ratatui::restore();
+            default_hook(panic_info);
+        }));
+    });
+}
+
+fn run_app(terminal: &mut DefaultTerminal, app: &mut App) -> Result<()> {
     while !app.should_quit {
-        terminal.draw(|f| ui(f, app)).expect("TUI draw failed");
+        terminal.draw(|f| ui(f, app))?;
 
         if event::poll(Duration::from_millis(50))?
             && let Event::Key(key) = event::read()?
