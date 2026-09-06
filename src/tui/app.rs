@@ -44,6 +44,7 @@ pub struct App {
 
     pub input: String,
     pub input_purpose: Option<InputPurpose>,
+    pub cursor_position: usize,
 
     pub should_quit: bool,
 }
@@ -63,6 +64,7 @@ impl App {
             edit_state: ratatui::widgets::ListState::default(),
             input: String::new(),
             input_purpose: None,
+            cursor_position: 0,
             should_quit: false,
         };
         app.sync_profiles();
@@ -97,6 +99,79 @@ impl App {
 
     pub fn save(&self) {
         let _ = config::save_config(&self.config);
+    }
+
+    // --- Text Input ---
+    pub fn open_input(&mut self, purpose: InputPurpose, initial_text: String) {
+        self.cursor_position = initial_text.chars().count();
+        self.input = initial_text;
+        self.input_purpose = Some(purpose);
+        self.mode = AppMode::Input;
+    }
+
+    pub fn move_cursor_left(&mut self) {
+        self.clamp_cursor_position();
+        self.cursor_position = self.cursor_position.saturating_sub(1);
+    }
+
+    pub fn move_cursor_right(&mut self) {
+        self.cursor_position = self
+            .cursor_position
+            .saturating_add(1)
+            .min(self.input.chars().count());
+    }
+
+    pub fn move_cursor_home(&mut self) {
+        self.cursor_position = 0;
+    }
+
+    pub fn move_cursor_end(&mut self) {
+        self.cursor_position = self.input.chars().count();
+    }
+
+    fn clamp_cursor_position(&mut self) {
+        self.cursor_position = self.cursor_position.min(self.input.chars().count());
+    }
+
+    fn cursor_byte_index(&self) -> usize {
+        self.input
+            .char_indices()
+            .nth(self.cursor_position)
+            .map(|(byte_index, _)| byte_index)
+            .unwrap_or(self.input.len())
+    }
+
+    pub fn insert_char(&mut self, c: char) {
+        self.clamp_cursor_position();
+        let byte_index = self.cursor_byte_index();
+        self.input.insert(byte_index, c);
+        self.cursor_position += 1;
+    }
+
+    pub fn delete_char_before_cursor(&mut self) {
+        self.clamp_cursor_position();
+        if self.cursor_position == 0 {
+            return;
+        }
+
+        let start = self
+            .input
+            .char_indices()
+            .nth(self.cursor_position - 1)
+            .map(|(byte_index, _)| byte_index)
+            .expect("cursor position is within the input");
+        self.input.remove(start);
+        self.cursor_position -= 1;
+    }
+
+    pub fn delete_char_at_cursor(&mut self) {
+        self.clamp_cursor_position();
+        if self.cursor_position >= self.input.chars().count() {
+            return;
+        }
+
+        let start = self.cursor_byte_index();
+        self.input.remove(start);
     }
 
     // --- Profile Navigation ---
@@ -274,6 +349,7 @@ impl App {
         let purpose = if let Some(p) = self.input_purpose.clone() {
             p
         } else {
+            self.cursor_position = 0;
             return;
         };
 
@@ -416,6 +492,7 @@ impl App {
         }
         self.input.clear();
         self.input_purpose = None;
+        self.cursor_position = 0;
     }
 
     pub fn cancel_input(&mut self) {
@@ -427,5 +504,6 @@ impl App {
         };
         self.input.clear();
         self.input_purpose = None;
+        self.cursor_position = 0;
     }
 }

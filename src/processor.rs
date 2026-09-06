@@ -1,7 +1,7 @@
 use crate::cli::YoinkOptions;
-use content_inspector::{inspect, ContentType};
-use ignore::overrides::OverrideBuilder;
+use content_inspector::{ContentType, inspect};
 use ignore::WalkBuilder;
+use ignore::overrides::OverrideBuilder;
 use std::fmt::Write;
 use std::fs;
 use std::path::Path;
@@ -74,11 +74,12 @@ pub fn process_codebase(options: YoinkOptions) {
             name.starts_with('.') && name != "." && name != ".."
         });
 
-        let is_overridden = has_include_hidden && include_hidden.iter().any(|h| {
-            rel_str == *h
-                || rel_str.starts_with(&format!("{}/", h))
-                || h.starts_with(&format!("{}/", rel_str))
-        });
+        let is_overridden = has_include_hidden
+            && include_hidden.iter().any(|h| {
+                rel_str == *h
+                    || rel_str.starts_with(&format!("{}/", h))
+                    || h.starts_with(&format!("{}/", rel_str))
+            });
 
         if is_hidden && !is_overridden {
             return false;
@@ -97,7 +98,10 @@ pub fn process_codebase(options: YoinkOptions) {
                     } else {
                         true
                     };
-                    if matches!(matcher.matched(&full_ancestor, is_dir), ignore::Match::Ignore(_)) {
+                    if matches!(
+                        matcher.matched(&full_ancestor, is_dir),
+                        ignore::Match::Ignore(_)
+                    ) {
                         is_excluded = true;
                         break;
                     }

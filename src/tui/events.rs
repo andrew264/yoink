@@ -8,21 +8,19 @@ pub fn handle_key_events(key: KeyEvent, app: &mut App) {
             KeyCode::Down | KeyCode::Char('j') => app.next_profile(),
             KeyCode::Up | KeyCode::Char('k') => app.prev_profile(),
             KeyCode::Char('n') => {
-                app.mode = AppMode::Input;
-                app.input_purpose = Some(InputPurpose::NewProfile);
+                app.open_input(InputPurpose::NewProfile, String::new());
             }
             KeyCode::Char('r') => {
                 if let Some(name) = app.selected_profile_name().cloned() {
-                    app.mode = AppMode::Input;
-                    app.input = name.clone();
-                    app.input_purpose = Some(InputPurpose::RenameProfile(name));
+                    app.open_input(InputPurpose::RenameProfile(name.clone()), name);
                 }
             }
             KeyCode::Char('c') => {
                 if let Some(name) = app.selected_profile_name().cloned() {
-                    app.mode = AppMode::Input;
-                    app.input = format!("{}_copy", name);
-                    app.input_purpose = Some(InputPurpose::DuplicateProfile(name));
+                    app.open_input(
+                        InputPurpose::DuplicateProfile(name.clone()),
+                        format!("{}_copy", name),
+                    );
                 }
             }
             KeyCode::Char('x') | KeyCode::Delete if app.selected_profile_name().is_some() => {
@@ -54,41 +52,42 @@ pub fn handle_key_events(key: KeyEvent, app: &mut App) {
             KeyCode::Tab => app.cycle_edit_list(true),
             KeyCode::BackTab => app.cycle_edit_list(false),
             KeyCode::Char('s') => {
-                app.mode = AppMode::Input;
-                app.input_purpose = Some(InputPurpose::EditMaxSize);
-                if let Some(p) = app.selected_profile_name().cloned()
+                let initial_text = if let Some(p) = app.selected_profile_name().cloned()
                     && let Some(prof) = app
                         .config
                         .projects
                         .get(&app.path)
                         .and_then(|pc| pc.profiles.get(&p))
                 {
-                    app.input = prof
-                        .max_file_size
+                    prof.max_file_size
                         .map(|s| s.to_string())
-                        .unwrap_or_default();
-                }
+                        .unwrap_or_default()
+                } else {
+                    String::new()
+                };
+                app.open_input(InputPurpose::EditMaxSize, initial_text);
             }
             KeyCode::Char('d') => {
-                app.mode = AppMode::Input;
-                app.input_purpose = Some(InputPurpose::EditDepth);
-                if let Some(p) = app.selected_profile_name().cloned()
+                let initial_text = if let Some(p) = app.selected_profile_name().cloned()
                     && let Some(prof) = app
                         .config
                         .projects
                         .get(&app.path)
                         .and_then(|pc| pc.profiles.get(&p))
                 {
-                    app.input = prof.depth.map(|d| d.to_string()).unwrap_or_default();
-                }
+                    prof.depth.map(|d| d.to_string()).unwrap_or_default()
+                } else {
+                    String::new()
+                };
+                app.open_input(InputPurpose::EditDepth, initial_text);
             }
             KeyCode::Char('a') => {
-                app.mode = AppMode::Input;
-                app.input_purpose = match app.edit_list {
-                    EditList::Exclude => Some(InputPurpose::AddExclude),
-                    EditList::IncludeOnly => Some(InputPurpose::AddIncludeOnly),
-                    EditList::IncludeHidden => Some(InputPurpose::AddIncludeHidden),
+                let purpose = match app.edit_list {
+                    EditList::Exclude => InputPurpose::AddExclude,
+                    EditList::IncludeOnly => InputPurpose::AddIncludeOnly,
+                    EditList::IncludeHidden => InputPurpose::AddIncludeHidden,
                 };
+                app.open_input(purpose, String::new());
             }
             KeyCode::Enter | KeyCode::Char('e') => {
                 if let Some(prof_name) = app.selected_profile_name().cloned()
@@ -113,9 +112,7 @@ pub fn handle_key_events(key: KeyEvent, app: &mut App) {
                         ),
                     };
                     if let Some(v) = val {
-                        app.mode = AppMode::Input;
-                        app.input = v;
-                        app.input_purpose = Some(purpose);
+                        app.open_input(purpose, v);
                     }
                 }
             }
@@ -135,12 +132,13 @@ pub fn handle_key_events(key: KeyEvent, app: &mut App) {
         AppMode::Input => match key.code {
             KeyCode::Enter => app.submit_input(),
             KeyCode::Esc => app.cancel_input(),
-            KeyCode::Backspace => {
-                app.input.pop();
-            }
-            KeyCode::Char(c) => {
-                app.input.push(c);
-            }
+            KeyCode::Left => app.move_cursor_left(),
+            KeyCode::Right => app.move_cursor_right(),
+            KeyCode::Home => app.move_cursor_home(),
+            KeyCode::End => app.move_cursor_end(),
+            KeyCode::Backspace => app.delete_char_before_cursor(),
+            KeyCode::Delete => app.delete_char_at_cursor(),
+            KeyCode::Char(c) => app.insert_char(c),
             _ => {}
         },
     }

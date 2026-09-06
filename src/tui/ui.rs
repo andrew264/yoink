@@ -1,11 +1,12 @@
 use super::app::{App, AppMode, EditList, InputPurpose};
 use crate::config;
 use ratatui::{
-    layout::{Alignment, Constraint, Direction, Layout, Rect},
+    Frame,
+    layout::{Alignment, Constraint, Direction, Layout, Position, Rect},
     style::{Color, Modifier, Style},
     widgets::{Block, Borders, Clear, List, ListItem, Paragraph},
-    Frame,
 };
+use unicode_width::UnicodeWidthChar;
 
 pub fn ui(f: &mut Frame, app: &mut App) {
     let size = f.area();
@@ -233,7 +234,7 @@ pub fn ui(f: &mut Frame, app: &mut App) {
         AppMode::EditProfile => {
             "[↑/↓] Sel  [Tab] Switch  [s] Size  [d] Depth  [a] Add  [Enter/e] Edit  [Del/x] Del  [←/Esc] Back"
         }
-        AppMode::Input => "[Enter] Save  [Esc] Cancel",
+        AppMode::Input => "[Enter] Save  [Esc] Cancel  [←/→] Move  [Home/End] Jump",
         AppMode::ConfirmDelete => "[y] Yes  [n/Esc] Cancel",
     };
     let footer = Paragraph::new(footer_text)
@@ -260,8 +261,7 @@ pub fn ui(f: &mut Frame, app: &mut App) {
             None => " Input ",
         };
 
-        let input_text = format!("{}█", app.input);
-        let input_block = Paragraph::new(input_text)
+        let input_block = Paragraph::new(app.input.as_str())
             .block(
                 Block::default()
                     .borders(Borders::ALL)
@@ -272,6 +272,19 @@ pub fn ui(f: &mut Frame, app: &mut App) {
 
         f.render_widget(Clear, area);
         f.render_widget(input_block, area);
+
+        let offset_x = app
+            .input
+            .chars()
+            .take(app.cursor_position)
+            .map(|c| c.width().unwrap_or(0))
+            .sum::<usize>()
+            .min(u16::MAX.into()) as u16;
+        let visual_x = offset_x.min(area.width.saturating_sub(2));
+        f.set_cursor_position(Position::new(
+            area.x.saturating_add(1).saturating_add(visual_x),
+            area.y.saturating_add(1),
+        ));
     }
 
     // Confirm Delete Popup
