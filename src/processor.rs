@@ -185,6 +185,7 @@ pub fn process_codebase(options: YoinkOptions) {
             }
 
             let content = String::from_utf8_lossy(&buffer).replace('\0', "");
+            let content = crate::stripper::clean_content(&content, path, options.strip_comments);
             let lang_tag = crate::language::get_language_tag(path);
 
             // Accumulate into buffer

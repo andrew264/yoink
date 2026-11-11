@@ -6,6 +6,7 @@ mod cli;
 mod config;
 mod language;
 mod processor;
+mod stripper;
 mod tui;
 
 use cli::{Cli, Command, YoinkOptions};
@@ -35,6 +36,7 @@ fn main() -> Result<()> {
             include_hidden: cli_args.include_hidden.clone(),
             max_file_size: cli_args.max_file_size,
             depth: cli_args.depth,
+            strip_comments: cli_args.strip_comments,
         };
         let proj = config_data.projects.entry(abs_path.clone()).or_default();
         proj.profiles.insert(profile_name.clone(), new_profile);
@@ -114,6 +116,7 @@ fn main() -> Result<()> {
         include_hidden: merge_vecs(profile.include_hidden, cli_args.include_hidden),
         max_file_size: resolved_max_file_size,
         depth: resolved_depth,
+        strip_comments: cli_args.strip_comments || profile.strip_comments,
         out: cli_args.out,
     };
 

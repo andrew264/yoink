@@ -21,6 +21,8 @@ pub struct ProjectConfig {
 
 #[derive(Debug, Deserialize, Serialize, Default, Clone)]
 pub struct Profile {
+    #[serde(default)]
+    pub strip_comments: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub exclude: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

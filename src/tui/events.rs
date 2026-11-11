@@ -46,6 +46,18 @@ pub fn handle_key_events(key: KeyEvent, app: &mut App) {
             _ => {}
         },
         AppMode::EditProfile => match key.code {
+            KeyCode::Char('c') => {
+                if let Some(name) = app.selected_profile_name().cloned()
+                    && let Some(profile) = app
+                        .config
+                        .projects
+                        .get_mut(&app.path)
+                        .and_then(|project| project.profiles.get_mut(&name))
+                {
+                    profile.strip_comments = !profile.strip_comments;
+                    app.save();
+                }
+            }
             KeyCode::Left | KeyCode::Esc => app.mode = AppMode::ProfileList,
             KeyCode::Down | KeyCode::Char('j') => app.next_edit_item(),
             KeyCode::Up | KeyCode::Char('k') => app.prev_edit_item(),

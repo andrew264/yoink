@@ -140,6 +140,11 @@ fn render_edit_pane(frame: &mut Frame, area: Rect, app: &mut App) {
         .depth
         .map(|d| d.to_string())
         .unwrap_or_else(|| "∞".to_owned());
+    let comments = if selected_profile.strip_comments {
+        "ON"
+    } else {
+        "OFF"
+    };
 
     let [exclude_area, include_only_area, include_hidden_area] =
         Layout::vertical([Constraint::Fill(1); 3])
@@ -152,7 +157,9 @@ fn render_edit_pane(frame: &mut Frame, area: Rect, app: &mut App) {
             exclude_area,
             " Exclude ",
             &selected_profile.exclude,
-            Some(format!(" [s] Max: {max_size} | [d] Depth: {depth} ")),
+            Some(format!(
+                " [s] Max: {max_size} | [d] Depth: {depth} | [c] Strip comments: {comments} "
+            )),
         ),
         (
             EditList::IncludeOnly,
@@ -234,7 +241,7 @@ fn render_footer(frame: &mut Frame, area: Rect, app: &App) {
             "[↑/↓] Nav  [n] New  [r] Rename  [c] Clone  [Del/x] Del  [Space] Toggle Bind  [→/Enter] Edit  [q] Quit"
         }
         AppMode::EditProfile => {
-            "[↑/↓] Sel  [Tab] Switch  [s] Size  [d] Depth  [a] Add  [Enter/e] Edit  [Del/x] Del  [←/Esc] Back"
+            "[↑/↓] Sel  [Tab] Switch  [s] Size  [d] Depth  [c] Comments  [a] Add  [Enter/e] Edit  [Del/x] Del  [←/Esc] Back"
         }
         AppMode::Input => "[Enter] Save  [Esc] Cancel  [←/→] Move  [Home/End] Jump",
         AppMode::ConfirmDelete => "[y] Yes  [n/Esc] Cancel",

@@ -31,6 +31,10 @@ pub struct Cli {
     #[arg(long)]
     pub depth: Option<usize>,
 
+    /// Strip comments and normalize whitespace in the output
+    #[arg(short = 'c', long)]
+    pub strip_comments: bool,
+
     /// Output to a file instead of the clipboard (omit value or use '-' for stdout)
     #[arg(short, long, num_args = 0..=1, default_missing_value = "")]
     pub out: Option<String>,
@@ -66,5 +70,6 @@ pub struct YoinkOptions {
     pub include_hidden: Vec<String>,
     pub max_file_size: usize,
     pub depth: Option<usize>,
+    pub strip_comments: bool,
     pub out: Option<String>,
 }
