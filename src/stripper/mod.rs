@@ -13,24 +13,27 @@ pub fn clean_content<'a>(content: &'a str, path: &Path, enabled: bool) -> Cow<'a
         return Cow::Borrowed(content);
     }
     let mut marks = vec![0; content.len()];
+    let source = content.as_bytes();
     match registry::strategy(path) {
         registry::Strategy::JavaScript { jsx } => {
-            engines::jsx_tsx::scan(content.as_bytes(), &mut marks, jsx);
+            engines::jsx_tsx::scan(source, &mut marks, jsx);
         }
-        registry::Strategy::Css => engines::c_like::scan(
-            content.as_bytes(),
-            &mut marks,
-            engines::c_like::SyntaxConfig::CSS,
-        ),
-        registry::Strategy::Prisma => engines::c_like::scan(
-            content.as_bytes(),
-            &mut marks,
-            engines::c_like::SyntaxConfig::PRISMA,
-        ),
-        registry::Strategy::Html => engines::html::scan(content.as_bytes(), &mut marks),
+        registry::Strategy::Css => {
+            engines::c_like::scan(source, &mut marks, engines::c_like::SyntaxConfig::CSS);
+        }
+        registry::Strategy::Prisma => {
+            engines::c_like::scan(source, &mut marks, engines::c_like::SyntaxConfig::PRISMA);
+        }
+        registry::Strategy::Java => {
+            engines::c_like::scan(source, &mut marks, engines::c_like::SyntaxConfig::JAVA);
+        }
+        registry::Strategy::Html => engines::html::scan(source, &mut marks),
+        registry::Strategy::Dart => engines::dart::scan(source, &mut marks),
+        registry::Strategy::Rust => engines::rust::scan(source, &mut marks),
+        registry::Strategy::CSharp => engines::csharp::scan(source, &mut marks),
         registry::Strategy::None => {}
     }
-    Cow::Owned(whitespace::normalize(content.as_bytes(), &marks))
+    Cow::Owned(whitespace::normalize(source, &marks))
 }
 
 /// Consume an escaped quoted literal, protecting its contents from cleanup.
@@ -74,4 +77,23 @@ fn block_comment(source: &[u8], marks: &mut [u8], start: usize) -> usize {
     end = (end + 2).min(source.len());
     marks[start..end].fill(REMOVED);
     end
+}
+
+/// Consume a nestable `/* ... */` block comment (used by Rust and Dart).
+fn nested_block_comment(source: &[u8], marks: &mut [u8], start: usize) -> usize {
+    let mut depth = 1usize;
+    let mut i = start + 2;
+    while i < source.len() && depth > 0 {
+        if source[i..].starts_with(b"/*") {
+            depth += 1;
+            i += 2;
+        } else if source[i..].starts_with(b"*/") {
+            depth -= 1;
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+    marks[start..i].fill(REMOVED);
+    i
 }

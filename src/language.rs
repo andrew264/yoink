@@ -35,6 +35,8 @@ pub fn get_language_tag(path: &Path) -> &str {
         "py" => "python",
         "cpp" | "cc" | "cxx" | "h" | "hpp" => "cpp",
         "cs" => "csharp",
+        "dart" => "dart",
+        "java" => "java",
         "rb" => "ruby",
         "kt" | "kts" => "kotlin",
         "sh" | "bash" | "zsh" => "bash",

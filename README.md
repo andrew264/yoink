@@ -36,9 +36,9 @@ With no subcommand, `yoink` processes the given path (default: current directory
 | Short | Long               | Description                                                      |
 | ----- | ------------------ | ---------------------------------------------------------------- |
 |       | `PATH`             | Root directory to scan. Default: `.`                             |
-| `-e`  | `--exclude`        | Comma-separated paths (dirs or files) to skip.                   |
-| `-i`  | `--include-only`   | Comma-separated glob patterns; only matching files are included. |
-| `-H`  | `--include-hidden` | Comma-separated hidden paths to include explicitly.              |
+| `-e`  | `--exclude`        | Comma-separated paths or globs to skip. More specific rules override broader `--include-only` rules; ties warn and exclude. |
+| `-i`  | `--include-only`   | Comma-separated paths or globs to include. Overrides broader `--exclude` rules (e.g. `lib/utils` beats `lib/`), while more specific excludes still win. |
+| `-H`  | `--include-hidden` | Comma-separated hidden paths or `*` globs to unhide; individual files and `*` globs force-override `--exclude`. |
 |       | `--max-file-size`  | Maximum file size in bytes (default: 10485760).                  |
 |       | `--depth`          | Maximum directory traversal depth.                               |
 | `-c`  | `--strip-comments` | Strip comments and normalize whitespace in exported content.     |

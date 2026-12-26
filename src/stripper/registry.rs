@@ -5,6 +5,10 @@ pub enum Strategy {
     Css,
     Html,
     Prisma,
+    Dart,
+    Rust,
+    Java,
+    CSharp,
     None,
 }
 
@@ -16,6 +20,10 @@ pub fn strategy(path: &Path) -> Strategy {
         "css" => Strategy::Css,
         "html" => Strategy::Html,
         "prisma" => Strategy::Prisma,
+        "dart" => Strategy::Dart,
+        "rust" => Strategy::Rust,
+        "java" => Strategy::Java,
+        "csharp" => Strategy::CSharp,
         _ => Strategy::None,
     }
 }
